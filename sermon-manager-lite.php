@@ -3,7 +3,7 @@
  * Plugin Name: Sermon Manager Lite
  * Plugin URI: https://stronganchortech.com
  * Description: Lightweight wpfc-compatible replacement for Sermon Manager for WordPress. Preserves legacy sermon data, URLs, core front-end output, and essential shortcodes.
- * Version: 0.1.6
+ * Version: 0.2.1
  * Update URI: https://github.com/stronganchor/sermon-manager-lite
  * Author: Strong Anchor Tech
  * Author URI: https://stronganchortech.com
@@ -55,7 +55,7 @@ if ( ! class_exists( 'SML_Plugin' ) ) {
 
 	final class SML_Plugin {
 
-		const VERSION = '0.2.0';
+		const VERSION = '0.2.1';
 		const NONCE_ACTION = 'sml_save_sermon_meta';
 		const NONCE_NAME   = '_sml_sermon_meta_nonce';
 
@@ -499,7 +499,7 @@ if ( ! class_exists( 'SML_Plugin' ) ) {
 			}
 
 			$post_id = get_the_ID();
-			if ( ! $post_id ) {
+			if ( ! $post_id || post_password_required( $post_id ) ) {
 				return $content;
 			}
 
@@ -815,33 +815,36 @@ if ( ! class_exists( 'SML_Plugin' ) ) {
 
 					echo '<article class="sml-sermon-card">';
 
-					$thumb = get_the_post_thumbnail( $post_id, 'sml-sermon-thumb' );
+					$password_required = post_password_required( $post_id );
+					$thumb = $password_required ? '' : get_the_post_thumbnail( $post_id, 'sml-sermon-thumb' );
 					if ( $thumb ) {
 						echo '<div class="sml-sermon-card-thumb"><a href="' . esc_url( get_permalink() ) . '">' . $thumb . '</a></div>';
 					}
 
 					echo '<h3 class="sml-sermon-card-title"><a href="' . esc_url( get_permalink() ) . '">' . esc_html( $title ) . '</a></h3>';
 
-					$meta_bits = array();
-					$date = $this->get_formatted_sermon_date( $post_id );
-					if ( '' !== $date ) {
-						$meta_bits[] = $date;
-					}
+					if ( ! $password_required ) {
+						$meta_bits = array();
+						$date = $this->get_formatted_sermon_date( $post_id );
+						if ( '' !== $date ) {
+							$meta_bits[] = $date;
+						}
 
-					$passage = (string) get_post_meta( $post_id, 'bible_passage', true );
-					if ( '' !== trim( $passage ) ) {
-						$meta_bits[] = $passage;
-					}
+						$passage = (string) get_post_meta( $post_id, 'bible_passage', true );
+						if ( '' !== trim( $passage ) ) {
+							$meta_bits[] = $passage;
+						}
 
-					if ( ! empty( $meta_bits ) ) {
-						echo '<div class="sml-sermon-card-meta">' . esc_html( implode( ' | ', $meta_bits ) ) . '</div>';
-					}
+						if ( ! empty( $meta_bits ) ) {
+							echo '<div class="sml-sermon-card-meta">' . esc_html( implode( ' | ', $meta_bits ) ) . '</div>';
+						}
 
-					echo $this->render_taxonomy_chips( $post_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+						echo $this->render_taxonomy_chips( $post_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 
-					$summary = $this->get_sermon_summary( $post_id );
-					if ( '' !== $summary ) {
-						echo '<div class="sml-sermon-card-summary">' . wp_kses_post( wpautop( $summary ) ) . '</div>';
+						$summary = $this->get_sermon_summary( $post_id );
+						if ( '' !== $summary ) {
+							echo '<div class="sml-sermon-card-summary">' . wp_kses_post( wpautop( $summary ) ) . '</div>';
+						}
 					}
 
 					echo '<p><a href="' . esc_url( get_permalink() ) . '">' . esc_html__( 'Read / Listen', 'sermon-manager-lite' ) . '</a></p>';
